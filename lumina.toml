@@ -1,0 +1,12 @@
+[package]
+name = "path"
+version = "0.1.0"
+description = "Path utilities for LuminaLang: normalize, join, split, basename, dirname, ext, stem."
+license = "Apache-2.0"
+authors = ["Lumina-hc"]
+tags = ["path", "filesystem", "string", "utility"]
+
+[lib]
+modules = ["path"]
+
+[dependencies]

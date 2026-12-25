@@ -1,0 +1,81 @@
+use io::println
+use path::is_abs, to_slash, clean, join, basename, dirname, ext, stem, parts, has_trailing_sep
+
+fn check(got: string, want: string, tag: string) i32 {
+	if got != want {
+		println($"FAIL {tag}: got [{got}] want [{want}]")
+		assert(false, tag)
+	}
+	back 0
+}
+
+fn main() i32 {
+	assert(is_abs("/a"), "abs slash")
+	assert(is_abs("\\a"), "abs backslash")
+	assert(is_abs("C:\\x"), "abs drive")
+	assert(not is_abs("a/b"), "rel")
+	assert(not is_abs(""), "empty rel")
+
+	check(to_slash("a\\b\\c"), "a/b/c", "to_slash")
+	check(clean(""), ".", "clean empty")
+	check(clean("a/./b/../c"), "a/c", "clean dots")
+	check(clean("/a/../../b"), "/b", "clean root up")
+	check(clean("../a/b/.."), "../a", "clean rel up")
+	check(clean("a//b///c/"), "a/b/c", "clean slashes")
+	check(clean("/"), "/", "clean root")
+	check(clean("C:\\a\\..\\b"), "C:/b", "clean drive")
+	check(clean("C:"), "C:/", "clean drive only")
+	check(clean("."), ".", "clean dot")
+	check(clean(".."), "..", "clean dotdot")
+	check(clean("../../a"), "../../a", "clean rel up2")
+	check(clean("C:/../a"), "C:/a", "clean drive up")
+
+	check(join("a", "b"), "a/b", "join basic")
+	check(join("a/", "b"), "a/b", "join sep")
+	check(join("a/", "/b"), "/b", "join abs replaces")
+	check(join("a", ""), "a", "join empty b")
+	check(join("", "b"), "b", "join empty a")
+	check(join("a", "/b"), "/b", "join abs b")
+	check(join("/", "a"), "/a", "join root")
+	check(join("a", "../b"), "b", "join up")
+	check(join("C:\\x", "y"), "C:/x/y", "join drive")
+
+	check(basename("/a/b/c.txt"), "c.txt", "basename")
+	check(basename("a/b/"), "b", "basename trailing")
+	check(basename("/"), "/", "basename root")
+	check(basename("abc"), "abc", "basename plain")
+	check(basename(""), "", "basename empty")
+	check(basename("C:\\a\\b"), "b", "basename win")
+
+	check(dirname("/a/b/c.txt"), "/a/b", "dirname")
+	check(dirname("a/b"), "a", "dirname rel")
+	check(dirname("a"), ".", "dirname one")
+	check(dirname("/a"), "/", "dirname root child")
+	check(dirname("/"), "/", "dirname root")
+	check(dirname("a/b/"), "a", "dirname trailing")
+	check(dirname("C:\\a\\b"), "C:/a", "dirname win")
+	check(dirname("C:\\a"), "C:/", "dirname win root")
+	check(dirname(""), ".", "dirname empty")
+	check(dirname("//a/b"), "/a", "dirname doubleslash")
+
+	check(ext("a/b.tar.gz"), ".gz", "ext")
+	check(ext("a/b"), "", "ext none")
+	check(ext(".bashrc"), "", "ext dotfile")
+	check(ext("a."), ".", "ext trailing dot")
+	check(stem("a/b.tar.gz"), "b.tar", "stem")
+	check(stem(".bashrc"), ".bashrc", "stem dotfile")
+	check(stem("a/b"), "b", "stem none")
+
+	assert(has_trailing_sep("a/"), "sep yes")
+	assert(not has_trailing_sep("a"), "sep no")
+	assert(not has_trailing_sep(""), "sep empty")
+
+	let ps: []string = parts("/a/b/../c/./d.txt")
+	assert(len(ps) == 3, "parts len")
+	check(ps[0], "a", "parts 0")
+	check(ps[1], "c", "parts 1")
+	check(ps[2], "d.txt", "parts 2")
+
+	println("path ok")
+	back 0
+}

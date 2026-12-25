@@ -1,0 +1,302 @@
+use sys::byte_len as _len
+use sys::slice as _slice
+use sys::ord as _ord
+
+fn is_sep(c: string) bool {
+	if c == "/" or c == "\\" {
+		back true
+	}
+	back false
+}
+
+fn replace_all(s: string, old: string, nw: string) string {
+	let m: i32 = _len(old)
+	if m == 0 {
+		back s
+	}
+	let r: string = ""
+	let n: i32 = _len(s)
+	let i: i32 = 0
+	while i < n {
+		if i + m <= n {
+			if _slice(s, i, i + m) == old {
+				r = r + nw
+				i = i + m
+				skip
+			}
+		}
+		r = r + _slice(s, i, i + 1)
+		i = i + 1
+	}
+	back r
+}
+
+fn to_slash(p: string) string {
+	back replace_all(p, "\\", "/")
+}
+
+fn is_abs(p: string) bool {
+	if p == "" {
+		back false
+	}
+	let f: string = _slice(p, 0, 1)
+	if f == "/" or f == "\\" {
+		back true
+	}
+	if _len(p) >= 2 and _slice(p, 1, 2) == ":" {
+		let o: i32 = _ord(f)
+		if (o >= 65 and o <= 90) or (o >= 97 and o <= 122) {
+			back true
+		}
+	}
+	back false
+}
+
+fn split_slash(s: string) []string {
+	let r: []string = []
+	let n: i32 = _len(s)
+	let start: i32 = 0
+	let i: i32 = 0
+	while i < n {
+		if _slice(s, i, i + 1) == "/" {
+			r = push(r, _slice(s, start, i))
+			start = i + 1
+		}
+		i = i + 1
+	}
+	r = push(r, _slice(s, start, n))
+	back r
+}
+
+fn clean(p: string) string {
+	let s: string = replace_all(p, "\\", "/")
+	if s == "" {
+		back "."
+	}
+	let prefix: string = ""
+	let rest: string = s
+	if _len(s) >= 2 and _slice(s, 1, 2) == ":" {
+		let o: i32 = _ord(_slice(s, 0, 1))
+		if (o >= 65 and o <= 90) or (o >= 97 and o <= 122) {
+			prefix = _slice(s, 0, 2)
+			rest = _slice(s, 2, _len(s))
+		}
+	}
+	if prefix == "" {
+		if _len(rest) > 0 and _slice(rest, 0, 1) == "/" {
+			prefix = "/"
+		}
+	}
+	let parts: []string = split_slash(rest)
+	let st: []string = []
+	let k: i32 = 0
+	for c in parts {
+		if c == "" or c == "." {
+			skip
+		}
+		if c == ".." {
+			let popped: bool = false
+			if k > 0 {
+				if st[k - 1] != ".." {
+					k = k - 1
+					popped = true
+				}
+			}
+			if not popped and prefix == "" {
+				if k < len(st) {
+					st[k] = c
+				} else {
+					st = push(st, c)
+				}
+				k = k + 1
+			}
+		} else {
+			if k < len(st) {
+				st[k] = c
+			} else {
+				st = push(st, c)
+			}
+			k = k + 1
+		}
+	}
+	let body: string = ""
+	let i: i32 = 0
+	while i < k {
+		if i > 0 {
+			body = body + "/"
+		}
+		body = body + st[i]
+		i = i + 1
+	}
+	if prefix == "" {
+		if k == 0 {
+			back "."
+		}
+		back body
+	}
+	if prefix == "/" {
+		back "/" + body
+	}
+	if k == 0 {
+		back prefix + "/"
+	}
+	back prefix + "/" + body
+}
+
+fn trim_trailing_sep(s: string) string {
+	let n: i32 = _len(s)
+	while n > 0 {
+		if is_sep(_slice(s, n - 1, n)) {
+			n = n - 1
+		} else {
+			back _slice(s, 0, n)
+		}
+	}
+	back ""
+}
+
+fn trim_leading_sep(s: string) string {
+	let n: i32 = _len(s)
+	let i: i32 = 0
+	while i < n {
+		if is_sep(_slice(s, i, i + 1)) {
+			i = i + 1
+		} else {
+			back _slice(s, i, n)
+		}
+	}
+	back ""
+}
+
+fn join(a: string, b: string) string {
+	if a == "" {
+		back clean(b)
+	}
+	if b == "" {
+		back clean(a)
+	}
+	if is_abs(b) {
+		back clean(b)
+	}
+	let left: string = trim_trailing_sep(a)
+	if left == "" {
+		if is_abs(a) {
+			back clean("/" + b)
+		}
+		back clean(b)
+	}
+	back clean(left + "/" + trim_leading_sep(b))
+}
+
+fn basename(p: string) string {
+	let n: i32 = _len(p)
+	if n == 0 {
+		back ""
+	}
+	while n > 0 {
+		if is_sep(_slice(p, n - 1, n)) {
+			n = n - 1
+		} else {
+			halt
+		}
+	}
+	if n == 0 {
+		back "/"
+	}
+	let i: i32 = n - 1
+	while i >= 0 {
+		if is_sep(_slice(p, i, i + 1)) {
+			back _slice(p, i + 1, n)
+		}
+		i = i - 1
+	}
+	back _slice(p, 0, n)
+}
+
+fn dirname(p: string) string {
+	let n: i32 = _len(p)
+	if n == 0 {
+		back "."
+	}
+	while n > 0 {
+		if is_sep(_slice(p, n - 1, n)) {
+			n = n - 1
+		} else {
+			halt
+		}
+	}
+	if n == 0 {
+		back "/"
+	}
+	let i: i32 = n - 1
+	while i >= 0 {
+		if is_sep(_slice(p, i, i + 1)) {
+			let e: i32 = i
+			while e > 0 {
+				if is_sep(_slice(p, e - 1, e)) {
+					e = e - 1
+				} else {
+					halt
+				}
+			}
+			if e == 0 {
+				back "/"
+			}
+			let head: string = clean(_slice(p, 0, e))
+			back head
+		}
+		i = i - 1
+	}
+	back "."
+}
+
+fn ext(p: string) string {
+	let b: string = basename(p)
+	let n: i32 = _len(b)
+	let i: i32 = n - 1
+	while i >= 0 {
+		if _slice(b, i, i + 1) == "." {
+			if i == 0 {
+				back ""
+			}
+			back _slice(b, i, n)
+		}
+		i = i - 1
+	}
+	back ""
+}
+
+fn stem(p: string) string {
+	let b: string = basename(p)
+	let e: string = ext(p)
+	if e == "" {
+		back b
+	}
+	back _slice(b, 0, _len(b) - _len(e))
+}
+
+fn parts(p: string) []string {
+	let c: string = clean(p)
+	let s: string = replace_all(c, "\\", "/")
+	if _len(s) >= 2 and _slice(s, 1, 2) == ":" {
+		s = _slice(s, 2, _len(s))
+	}
+	if _len(s) > 0 and _slice(s, 0, 1) == "/" {
+		s = _slice(s, 1, _len(s))
+	}
+	let all: []string = split_slash(s)
+	let r: []string = []
+	for x in all {
+		if x != "" {
+			r = push(r, x)
+		}
+	}
+	back r
+}
+
+fn has_trailing_sep(p: string) bool {
+	if p == "" {
+		back false
+	}
+	back is_sep(_slice(p, _len(p) - 1, _len(p)))
+}
